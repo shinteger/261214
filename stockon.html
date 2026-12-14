@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stockon</title>
+<meta name="claude:search" content="가상 종목의 다음 캔들이 상승할지 하락할지 맞히는 OX 베팅 게임. 바카라처럼 상승(O), 하락(X), 보합에 가상 칩을 걸고 결과가 랜덤으로 공개되며, 결과 기록이 비드 로드 격자에 쌓인다. 짙은 청록 펠트 테이블 위에 캔들 차트와 칩이 있는 카지노풍 화면. 주식 예측 게임, 업다운 게임.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--felt:#0c3634;--felt2:#0f4442;--rim:#6b4a2b;--ink:#f3efe4;--dim:#a9c4bf;--up:#ff4d4d;--down:#4d8bff;--tie:#f2c14e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--felt);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
+h1{font:400 clamp(34px,7vw,52px)/1.05 "Archivo Black",sans-serif;margin:0;letter-spacing:-.02em}
+h1 i{font-style:normal;color:var(--up)}
+.tag{margin:2px 0 0;color:var(--dim);font-size:15px}
+.wallet{text-align:right}
+.wallet small{display:block;color:var(--dim);font-size:13px}
+.wallet b{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.table{background:radial-gradient(ellipse at 50% 0,var(--felt2),var(--felt) 70%);border:10px solid var(--rim);border-radius:28px;padding:18px;box-shadow:inset 0 0 60px #0007,0 20px 50px #0006}
+.chartbox{position:relative;background:#081f1e;border-radius:14px;padding:12px 14px 6px}
+.quote{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
+.quote h2{margin:0;font-size:18px;font-weight:700}
+.quote .px{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.quote .ch{font-weight:700;font-variant-numeric:tabular-nums}
+.quote small{color:var(--dim);font-size:13px;margin-left:auto}
+svg{display:block;width:100%;height:220px}
+.result{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#081f1ecc;border-radius:14px;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.result.on{opacity:1}
+.result .mark{font:400 84px/1 "Archivo Black",sans-serif}
+.result p{margin:6px 0 0;font-size:20px;font-weight:700}
+.zones{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.7fr) minmax(0,1fr);gap:12px;margin-top:16px}
+.zone{position:relative;font:inherit;color:var(--ink);background:#ffffff0d;border:3px solid;border-radius:16px;padding:14px 10px 12px;min-height:130px;cursor:pointer;text-align:center;transition:transform .1s,background .2s}
+.zone:hover{background:#ffffff1a}.zone:active{transform:scale(.98)}
+.zone:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.zone .big{display:block;font:400 46px/1 "Archivo Black",sans-serif}
+.zone .nm{display:block;font-weight:700;font-size:18px}
+.zone .od{display:block;color:var(--dim);font-size:13px}
+.zone .amt{display:block;margin-top:6px;font-weight:700;font-variant-numeric:tabular-nums;min-height:24px}
+.z-up{border-color:var(--up)}.z-up .big{color:var(--up)}
+.z-tie{border-color:var(--tie)}.z-tie .big{color:var(--tie)}
+.z-down{border-color:var(--down)}.z-down .big{color:var(--down)}
+.zone.win{animation:win 1s ease 2}
+@keyframes win{50%{background:#ffffff44}}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{width:56px;height:56px;border-radius:50%;border:4px dashed #fff8;font:700 14px "IBM Plex Sans KR",sans-serif;color:#fff;cursor:pointer;box-shadow:0 3px 0 #0006}
+.chip[aria-pressed=true]{transform:translateY(-4px);border-style:solid;border-color:#fff;box-shadow:0 7px 0 #0006}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:700 16px "IBM Plex Sans KR",sans-serif;min-height:48px;padding:10px 18px;border-radius:12px;border:2px solid #ffffff40;background:transparent;color:var(--ink);cursor:pointer}
+.btn.go{background:var(--ink);color:#0c3634;border-color:var(--ink);padding-inline:28px}
+.btn:disabled{opacity:.4;cursor:default}
+.msg{min-height:24px;margin:10px 0 0;text-align:center;color:var(--tie);font-weight:600}
+.lower{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.panel{background:#00000030;border-radius:16px;padding:14px}
+.panel h3{margin:0 0 8px;font-size:14px;color:var(--dim);font-weight:600}
+.road{display:grid;grid-auto-flow:column;grid-template-rows:repeat(6,26px);grid-auto-columns:26px;gap:3px;overflow-x:auto;padding-bottom:4px}
+.road span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 13px "IBM Plex Sans KR",sans-serif;color:#fff}
+.road .u{background:var(--up)}.road .d{background:var(--down)}.road .t{background:var(--tie);color:#3a2a00}.road .e{background:#ffffff10}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.stats b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.stats .u{color:var(--up)}.stats .d{color:var(--down)}.stats .t{color:var(--tie)}
+.meta{margin:12px 0 0;font-size:14px;color:var(--dim);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.meta b{color:var(--ink)}
+.rules{margin:14px 0 0;font-size:14px;color:var(--dim)}
+.note{font-size:13px;color:var(--dim);text-align:center;margin:14px 0 0}
+@media(max-width:700px){.lower{grid-template-columns:minmax(0,1fr)}.table{padding:12px;border-width:6px}.zone .big{font-size:36px}.zone{min-height:110px}.chip{width:48px;height:48px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Stock<i>on</i></h1>
+      <p class="tag">다음 캔들은 오를까, 내릴까? 상승 O · 하락 X에 걸어보세요</p>
+    </div>
+    <div class="wallet"><small>보유 칩</small><b id="bal">10,000</b></div>
+  </header>
+
+  <section class="table">
+    <div class="chartbox">
+      <div class="quote">
+        <h2 id="name">—</h2>
+        <span class="px" id="px">0</span>
+        <span class="ch" id="ch"></span>
+        <small id="round">라운드 1</small>
+      </div>
+      <svg id="chart" aria-label="가격 차트"></svg>
+      <div class="result" id="result"><div class="mark" id="rMark">O</div><p id="rText"></p></div>
+    </div>
+
+    <div class="zones">
+      <button class="zone z-up" data-z="up"><span class="big">O</span><span class="nm">상승</span><span class="od">1 : 1</span><span class="amt" id="a-up"></span></button>
+      <button class="zone z-tie" data-z="tie"><span class="big">=</span><span class="nm">보합</span><span class="od">8 : 1</span><span class="amt" id="a-tie"></span></button>
+      <button class="zone z-down" data-z="down"><span class="big">X</span><span class="nm">하락</span><span class="od">1 : 1</span><span class="amt" id="a-down"></span></button>
+    </div>
+
+    <div class="bar">
+      <div class="chips" id="chips"></div>
+      <div class="acts">
+        <button class="btn" id="clear">베팅 취소</button>
+        <button class="btn" id="rebet">다시 걸기</button>
+        <button class="btn go" id="deal">공개</button>
+      </div>
+    </div>
+    <p class="msg" id="msg">칩을 고르고 상승·하락·보합 칸을 눌러 거세요</p>
+  </section>
+
+  <div class="lower">
+    <div class="panel">
+      <h3>결과 기록 (비드 로드)</h3>
+      <div class="road" id="road"></div>
+      <p class="meta"><span>연속 기록 <b id="streak">—</b></span><span>최고 보유 <b id="best">10,000</b></span></p>
+    </div>
+    <div class="panel">
+      <h3>통계</h3>
+      <div class="stats">
+        <div><b class="u" id="sU">0</b>상승</div>
+        <div><b class="t" id="sT">0</b>보합</div>
+        <div><b class="d" id="sD">0</b>하락</div>
+      </div>
+      <p class="rules">보합이 나오면 상승·하락에 건 칩은 그대로 돌려받아요. 칩을 다 잃으면 10,000칩으로 다시 시작할 수 있어요. <b>Enter</b> 공개 · <b>Esc</b> 취소</p>
+    </div>
+  </div>
+  <p class="note">가상 칩으로 하는 게임이에요. 종목과 가격은 모두 무작위로 만든 가짜예요.</p>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString();
+const NAMES=['오로라전자','한빛바이오','네오모빌리티','블루웨일로보틱스','코스모화학','새벽에너지','은하반도체','파도엔터'];
+const CHIPS=[[100,'#5b6b8c'],[500,'#c0392b'],[1000,'#1e7a4f'],[5000,'#6b2fa3'],[10000,'#1a1a1a']];
+const P_TIE=.095;
+let bal=10000,best=10000,chip=500,bets={up:0,tie:0,down:0},last=null,busy=false,round=1,hist=[],candles=[],name='';
+try{const s=JSON.parse(localStorage.getItem('stockon')||'null');if(s){bal=s.bal;best=s.best;hist=s.hist||[];round=s.round||1}}catch(e){}
+const save=()=>{try{localStorage.setItem('stockon',JSON.stringify({bal,best,hist:hist.slice(-120),round}))}catch(e){}};
+
+function seedChart(){
+  name=NAMES[Math.random()*NAMES.length|0];let p=10000+Math.random()*60000|0;candles=[];
+  for(let i=0;i<28;i++){const o=p,c=Math.max(500,o*(1+(Math.random()-.5)*.05));candles.push({o,c,h:Math.max(o,c)*(1+Math.random()*.012),l:Math.min(o,c)*(1-Math.random()*.012)});p=c}
+}
+seedChart();
+
+$('chips').innerHTML=CHIPS.map(([v,c])=>`<button class="chip" style="background:${c}" data-v="${v}" aria-pressed="${v===chip}" aria-label="${fmt(v)}칩">${v>=1000?v/1000+'K':v}</button>`).join('');
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;chip=+b.dataset.v;document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b))});
+
+const svg=$('chart');
+function draw(live){
+  const W=svg.clientWidth||600,H=220,pad=8,list=live?[...candles,live]:candles,n=34;
+  const vis=list.slice(-n),hi=Math.max(...vis.map(c=>c.h)),lo=Math.min(...vis.map(c=>c.l));
+  const y=v=>pad+(hi-v)/(hi-lo||1)*(H-pad*2),cw=W/n;
+  let s=`<line x1="0" x2="${W}" y1="${y(vis[vis.length-1].c)}" y2="${y(vis[vis.length-1].c)}" stroke="#ffffff30" stroke-dasharray="4 4"/>`;
+  vis.forEach((c,i)=>{const x=i*cw+cw/2,col=c.c>c.o?'#ff4d4d':c.c<c.o?'#4d8bff':'#f2c14e',top=y(Math.max(c.o,c.c)),bh=Math.max(1.5,Math.abs(y(c.o)-y(c.c)));
+    s+=`<line x1="${x}" x2="${x}" y1="${y(c.h)}" y2="${y(c.l)}" stroke="${col}" stroke-width="1.5"/><rect x="${x-cw*.32}" y="${top}" width="${cw*.64}" height="${bh}" fill="${col}"${c===live?' stroke="#fff" stroke-width="1.5"':''}/>`});
+  if(!live){const x=vis.length*cw+cw/2;s+=`<rect x="${x-cw*.32}" y="${H/2-30}" width="${cw*.64}" height="60" fill="none" stroke="#ffffff80" stroke-dasharray="3 3"/><text x="${x}" y="${H/2+5}" fill="#ffffffa0" font-size="16" font-weight="700" text-anchor="middle">?</text>`}
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+  const cur=list[list.length-1],prev=list[list.length-2]||cur,d=(cur.c-cur.o)/cur.o*100;
+  $('name').textContent=name;$('px').textContent=fmt(cur.c);
+  $('ch').textContent=live?`${d>=0?'+':''}${d.toFixed(2)}%`:'';$('ch').style.color=d>0?'var(--up)':d<0?'var(--down)':'var(--tie)';
+}
+const ro=new ResizeObserver(()=>draw());ro.observe(svg);
+
+function ui(){
+  $('bal').textContent=fmt(bal);$('best').textContent=fmt(best);$('round').textContent='라운드 '+round;
+  for(const k in bets)$('a-'+k).textContent=bets[k]?fmt(bets[k]):'';
+  const tot=bets.up+bets.tie+bets.down;
+  $('deal').disabled=busy||!tot;$('clear').disabled=busy||!tot;$('rebet').disabled=busy||!last||tot>0;
+  const cnt=k=>hist.filter(h=>h===k).length;$('sU').textContent=cnt('u');$('sT').textContent=cnt('t');$('sD').textContent=cnt('d');
+  const cols=Math.max(12,Math.ceil(hist.length/6)+1),cells=[];
+  for(let i=0;i<cols*6;i++){const h=hist[i];cells.push(h?`<span class="${h}">${h==='u'?'O':h==='d'?'X':'='}</span>`:'<span class="e"></span>')}
+  $('road').innerHTML=cells.join('');$('road').scrollLeft=1e6;
+  let st='—';if(hist.length){const l=hist[hist.length-1];let k=0;for(let i=hist.length-1;i>=0&&hist[i]===l;i--)k++;st=`${l==='u'?'상승 O':l==='d'?'하락 X':'보합 ='} ${k}연속`}
+  $('streak').textContent=st;
+}
+const msg=t=>$('msg').textContent=t;
+
+document.querySelector('.zones').addEventListener('click',e=>{
+  const z=e.target.closest('.zone');if(!z||busy)return;
+  if(bal<chip)return msg(bal<=0?'칩이 없어요':'보유 칩이 부족해요. 더 작은 칩을 골라보세요');
+  bets[z.dataset.z]+=chip;bal-=chip;msg('');ui();
+});
+function clearBets(){if(busy)return;bal+=bets.up+bets.tie+bets.down;bets={up:0,tie:0,down:0};ui()}
+$('clear').onclick=clearBets;
+$('rebet').onclick=()=>{if(busy||!last)return;const t=last.up+last.tie+last.down;if(t>bal)return msg('보유 칩이 부족해요');bets={...last};bal-=t;ui()};
+
+function deal(){
+  const tot=bets.up+bets.tie+bets.down;if(busy||!tot)return;
+  busy=true;last={...bets};ui();msg('시세 확인 중…');
+  document.querySelectorAll('.zone').forEach(z=>z.classList.remove('win'));
+  const r=Math.random(),res=r<P_TIE?'t':r<P_TIE+(1-P_TIE)/2?'u':'d';
+  const o=candles[candles.length-1].c,mag=.003+Math.random()*.045;
+  const target=res==='t'?o:o*(1+(res==='u'?mag:-mag));
+  const live={o,c:o,h:o,l:o},T=1800,t0=performance.now();
+  (function step(t){
+    const k=Math.min(1,(t-t0)/T),noise=(1-k)*o*.02*Math.sin(t/90)*Math.random();
+    live.c=k<1?o+(target-o)*k*k+noise:target;live.h=Math.max(live.h,live.c);live.l=Math.min(live.l,live.c);
+    draw(live);
+    if(k<1)return requestAnimationFrame(step);
+    if(res==='t')live.c=o;
+    candles.push({...live});if(candles.length>200)candles.shift();
+    settle(res,live);
+  })(t0);
+}
+function settle(res,c){
+  let pay=0;
+  if(res==='u')pay=bets.up*2;else if(res==='d')pay=bets.down*2;else pay=bets.tie*9+bets.up+bets.down;
+  const tot=bets.up+bets.tie+bets.down,net=pay-tot;bal+=pay;best=Math.max(best,bal);hist.push(res);round++;
+  const d=(c.c-c.o)/c.o*100;
+  $('rMark').textContent=res==='u'?'O':res==='d'?'X':'=';$('rMark').style.color=res==='u'?'var(--up)':res==='d'?'var(--down)':'var(--tie)';
+  $('rText').textContent=`${res==='u'?'상승':res==='d'?'하락':'보합'} ${d>=0?'+':''}${d.toFixed(2)}% · ${net>0?'+'+fmt(net)+' 칩 획득!':net<0?fmt(net)+' 칩':'본전'}`;
+  $('result').classList.add('on');
+  document.querySelector(`.zone[data-z=${res==='u'?'up':res==='d'?'down':'tie'}]`).classList.add('win');
+  msg(net>0?'적중!':net<0?'아쉬워요. 다음 캔들을 노려보세요':'보합 — 상승·하락 칩은 돌려받았어요');
+  bets={up:0,tie:0,down:0};save();
+  setTimeout(()=>{
+    $('result').classList.remove('on');busy=false;draw();
+    if(bal<100){msg('칩을 모두 잃었어요. 10,000칩으로 다시 시작합니다');bal=10000;hist=[];round=1;seedChart();draw();save()}
+    ui();
+  },2200);
+  ui();
+}
+$('deal').onclick=deal;
+addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.target.closest('button')){e.preventDefault();deal()}else if(e.key==='Escape')clearBets()});
+draw();ui();
+}
+</script>
+</body>
+</html>
